@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#16201d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cotizador Bitrex">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 rx=%2222%22 fill=%22%230f7b5f%22/%3E%3Ctext x=%2250%22 y=%2270%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22 font-weight=%22bold%22%3EB%3C/text%3E%3C/svg%3E">
+<title>Bitrex · Cotizador interno</title>
+<style>
+  :root{
+    --accent:#0f7b5f;        /* cambia aquí el color de marca */
+    --accent-soft:#e3f3ee;
+    --wa:#1fa855;
+    --ink:#16201d;
+    --muted:#5f6d68;
+    --line:#dde4e1;
+    --bg:#f4f7f6;
+    --card:#ffffff;
+    --warn:#b4540a;
+    --warn-soft:#fdf0e3;
+    --bad:#b42318;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;-webkit-tap-highlight-color:transparent;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4}
+  header{background:var(--ink);color:#fff;padding:calc(16px + env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) 16px max(20px, env(safe-area-inset-left))}
+  header h1{margin:0;font-size:1.15rem;letter-spacing:.2px}
+  header p{margin:2px 0 0;font-size:.82rem;opacity:.7}
+  main{max-width:1080px;margin:0 auto;padding:18px;display:grid;grid-template-columns:1fr 410px;gap:18px;align-items:start}
+  @media (max-width:880px){main{grid-template-columns:1fr;padding:10px;padding-bottom:calc(110px + env(safe-area-inset-bottom))}.card{padding:14px;margin-bottom:10px}header{padding:calc(14px + env(safe-area-inset-top)) 16px 14px}.price{font-size:2.3rem}.extras b{font-size:1rem}.actions .btn{flex-basis:calc(50% - 4px)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px}
+  .card h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 6px}
+  .field{margin-top:12px}
+  .field label{display:block;font-size:.88rem;font-weight:600;margin-bottom:6px}
+  .field.sub{border-left:3px solid var(--accent);padding-left:12px}
+  input[type=text],input[type=tel],input[type=number],select,textarea{width:100%;min-height:48px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff;color:var(--ink);font-family:inherit}
+  select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235f6d68' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px;cursor:pointer}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+  .row{display:flex;gap:10px;align-items:center}
+  .row > *{flex:1}
+  .btn{min-height:46px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:.92rem;font-weight:600;cursor:pointer;color:var(--ink);text-decoration:none;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .btn.wa{background:var(--wa);color:#fff;border-color:var(--wa);font-size:1rem;padding:13px 14px}
+  .btn.primary:hover,.btn.wa:hover{filter:brightness(1.07);color:#fff}
+  .btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+  .hint{font-size:.78rem;color:var(--muted);margin-top:6px}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);vertical-align:middle}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .hidden{display:none !important}
+
+  /* resultado */
+  .result{position:sticky;top:18px}
+  .price{font-size:2.6rem;font-weight:800;letter-spacing:-1px;color:var(--accent);margin:2px 0 4px}
+  .sub{font-size:.85rem;color:var(--muted)}
+  table.bd{width:100%;border-collapse:collapse;margin:12px 0 4px;font-size:.88rem}
+  table.bd td{padding:6px 0;border-bottom:1px dashed var(--line)}
+  table.bd td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
+  table.bd tr.tot td{border-bottom:none;font-weight:800;padding-top:10px}
+  .extras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .extras div{background:var(--bg);border-radius:10px;padding:10px}
+  .extras b{display:block;font-size:1.1rem}
+  .extras span{font-size:.75rem;color:var(--muted)}
+  .warns{margin:8px 0 0;padding:0;list-style:none}
+  .warns li{background:var(--warn-soft);color:var(--warn);font-size:.82rem;padding:8px 10px;border-radius:8px;margin-top:6px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .actions .btn{flex:1}
+  .wamsg{white-space:pre-wrap;background:#e7f7ec;border:1px solid #cbebd5;border-radius:12px 12px 12px 2px;padding:12px 14px;font-size:.9rem;max-height:340px;overflow:auto;margin-top:8px}
+  @media (max-width:880px){
+    .result{position:static}
+    .mobilebar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:10;box-shadow:0 -4px 16px rgba(0,0,0,.15)}
+    .mobilebar b{font-size:1.5rem;display:block}
+    .mobilebar span{font-size:.75rem;opacity:.75}
+  }
+  @media (min-width:881px){.mobilebar{display:none}}
+
+  /* ajustes */
+  details.settings{grid-column:1/-1}
+  details.settings summary{cursor:pointer;font-weight:700;padding:4px 0}
+  .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:14px}
+  .sgrid fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
+  .sgrid legend{font-size:.8rem;font-weight:700;color:var(--muted);padding:0 4px}
+  .kv{display:grid;grid-template-columns:1fr 100px;gap:6px;align-items:center;font-size:.85rem;margin:5px 0}
+  .kv input{padding:8px;font-size:16px}
+  textarea#plantilla{min-height:300px;font-size:16px;line-height:1.45}
+  .calib{font-size:.85rem}
+  .calib div{padding:6px 0;border-bottom:1px dashed var(--line)}
+  .ok{color:var(--accent);font-weight:700}
+  .off{color:var(--bad);font-weight:700}
+  code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:.85em}
+  .toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:.92rem;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bitrex Puebla · Cotizador interno</h1>
+  <p>Solo para uso del equipo. El precio es una sugerencia; la cotización final la das tú.</p>
+</header>
+
+<main>
+  <section>
+    <!-- UBICACIÓN -->
+    <div class="card">
+      <h2>1 · Ubicación</h2>
+      <div class="field">
+        <label for="colonia">Colonia del cliente</label>
+        <div class="row">
+          <input id="colonia" type="text" placeholder="Ej. Guadalupe Hidalgo" autocomplete="off">
+          <a id="mapsBtn" class="btn" style="flex:0 0 auto" target="_blank" rel="noopener">Ver ruta ↗</a>
+        </div>
+        <div class="hint">“Ver ruta” abre Google Maps desde Lomas de Angelópolis para ver los km.</div>
+      </div>
+
+      <div class="field">
+        <label for="tramo">Distancia desde Lomas de Angelópolis <span id="radioBadge" class="badge"></span></label>
+        <select id="tramo"></select>
+      </div>
+      <div class="field sub hidden" id="kmBox">
+        <label for="kmExacto">¿Cuántos km exactamente?</label>
+        <select id="kmExacto"></select>
+      </div>
+
+      <div class="field">
+        <label for="zona">Tipo de zona</label>
+        <select id="zona">
+          <option value="normal">Normal</option>
+          <option value="premium">Premium (Lomas de Angelópolis u otra de nivel alto)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- SERVICIO -->
+    <div class="card">
+      <h2>2 · Servicio</h2>
+      <div class="field">
+        <label for="plaga">Tipo de plaga</label>
+        <select id="plaga">
+          <option value="rastreros">Rastreros (cucarachas y similares)</option>
+          <option value="roedores">Roedores (ratas y ratones)</option>
+          <option value="chinches">Chinches</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="plaga2">¿Otra plaga en la misma visita?</label>
+        <select id="plaga2"></select>
+      </div>
+
+      <div class="field sub hidden" id="colchonesBox">
+        <label for="colchones">Número de colchones</label>
+        <select id="colchones"></select>
+      </div>
+
+      <div class="field sub" id="pisosBox">
+        <label for="pisos">Pisos / plantas</label>
+        <select id="pisos">
+          <option value="1">1 piso</option>
+          <option value="2">2 pisos</option>
+          <option value="3">3 pisos</option>
+        </select>
+        <div class="hint">4 pisos o más: cotización personalizada.</div>
+      </div>
+
+      <div class="field">
+        <label for="gravedad">Gravedad de la plaga</label>
+        <select id="gravedad">
+          <option value="baja">Baja — pocos avistamientos</option>
+          <option value="media">Media — se ven seguido</option>
+          <option value="alta">Alta — infestación</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- CLIENTE (opcional) -->
+    <div class="card">
+      <h2>3 · Cliente <span class="hint" style="text-transform:none;letter-spacing:0">(opcional)</span></h2>
+      <div class="field">
+        <label for="nombre">Nombre</label>
+        <input id="nombre" type="text" placeholder="Ej. Sra. Laura" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="telefono">WhatsApp del cliente</label>
+        <input id="telefono" type="tel" placeholder="10 dígitos, ej. 2221234567" autocomplete="off">
+        <div class="hint">Si lo pones, se activa el botón para abrir el chat con el mensaje ya escrito.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTADO -->
+  <aside class="result">
+    <div class="card">
+      <h2>Precio sugerido</h2>
+      <div class="price" id="price">$0</div>
+      <div class="sub" id="summary"></div>
+      <table class="bd" id="breakdown"></table>
+      <div class="extras">
+        <div><span>Refuerzo 15 días</span><b id="refuerzo">$0</b></div>
+        <div><span>No bajar de</span><b id="minimo">$0</b></div>
+      </div>
+      <ul class="warns" id="warns"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Mensaje para el cliente</h2>
+      <div class="wamsg" id="waMsg"></div>
+      <div class="actions">
+        <button class="btn wa" id="copyWa" style="flex-basis:100%">📋 Copiar mensaje para WhatsApp</button>
+        <a class="btn" id="openWa" target="_blank" rel="noopener" aria-disabled="true">Abrir chat ↗</a>
+        <button class="btn" id="copyPrice">Copiar solo precio</button>
+      </div>
+      <div class="actions">
+        <button class="btn" id="copySummary">Copiar resumen interno</button>
+        <button class="btn" id="reset">Nueva cotización</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AJUSTES -->
+  <details class="card settings" id="settings">
+    <summary>⚙️ Ajustes de precios y mensaje</summary>
+    <p class="hint">Los cambios se guardan en este navegador. Para que apliquen en todos los dispositivos, cambia los valores en el bloque <code>DEFAULTS</code> de <code>index.html</code>.</p>
+    <div class="sgrid" id="sgrid"></div>
+    <div class="sgrid">
+      <fieldset>
+        <legend>Plantilla del mensaje de WhatsApp</legend>
+        <textarea id="plantilla"></textarea>
+        <div class="hint">Se reemplazan automáticamente: <code>{saludo}</code> <code>{plaga}</code> <code>{detalle}</code> <code>{colonia}</code> <code>{precio}</code> <code>{refuerzo}</code>. Usa *texto* para negritas en WhatsApp.</div>
+      </fieldset>
+      <fieldset class="calib">
+        <legend>Casos de referencia (calibración)</legend>
+        <div id="calib"></div>
+      </fieldset>
+    </div>
+    <div class="actions" style="max-width:420px">
+      <button class="btn" id="restore">Restaurar valores originales</button>
+    </div>
+  </details>
+</main>
+
+<div class="mobilebar">
+  <div><span>Precio sugerido</span><b id="priceMobile">$0</b></div>
+  <button class="btn wa" id="copyWaMobile" style="flex:0 0 auto">📋 Copiar WhatsApp</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIGURACIÓN (edita aquí para cambiarla en todos los dispositivos)
+   ========================================================= */
+const DEFAULTS = {
+  // Precio base por pisos [1 piso, 2 pisos, 3 pisos], gravedad baja, sin cargo de distancia
+  base: {
+    rastreros: [680, 920, 1190],   // catálogo actual
+    roedores:  [850, 1150, 1490],  // POR CONFIRMAR
+  },
+  // Chinches: se cobra por colchón (no por pisos)
+  chinches: { primerColchon: 900, colchonExtra: 350 },  // POR CONFIRMAR
+  maxColchones: 10,
+  // Multiplicador por gravedad
+  gravedad: { baja: 1.0, media: 1.2, alta: 1.4 },
+  // Cargo por distancia desde Lomas de Angelópolis (por tramos)
+  distancia: [
+    { hasta: 3,  cargo: 0 },
+    { hasta: 5,  cargo: 20 },
+    { hasta: 8,  cargo: 40 },
+    { hasta: 10, cargo: 70 },
+    { hasta: 12, cargo: 100 },
+  ],
+  kmExtra: 15,          // $ por cada km después del último tramo
+  kmMaxLista: 35,       // hasta cuántos km mostrar en el menú de "más de 12 km"
+  radioMax: 12,         // km; arriba de esto se marca "fuera de radio"
+  premiumPct: 20,       // % extra sobre el servicio en zona premium
+  comboPct: 60,         // % que se cobra de la plaga adicional en la misma visita
+  refuerzoPct: 50,      // % del servicio que cuesta el refuerzo a 15 días
+  negociacionPct: 10,   // margen máximo de descuento
+  redondeo: 10,         // redondear a múltiplos de $
+  plantilla:
+`{saludo} 👋 Gracias por contactar a *Bitrex Puebla*.
+
+Te comparto tu cotización:
+
+🔹 *Servicio:* Fumigación de {plaga}
+🏠 *Detalle:* {detalle}
+📍 *Zona:* {colonia}
+
+💰 *Precio: {precio}*
+
+✅ Productos biodegradables, seguros para tus mascotas
+✅ Garantía de 4 meses (aplica después del refuerzo)
+🔁 Refuerzo a los 15 días: {refuerzo}. Lo recomendamos para eliminar huevecillos y cortar el ciclo de la plaga.
+⏱️ El día del servicio solo necesitas salir de casa 1 hora.
+
+¿Qué día te acomoda para agendar? 📅`,
+};
+
+// Casos reales para revisar que la fórmula cuadre
+const REFERENCIAS = [
+  { nombre: "Colonia cercana (≈8 km), rastreros, baja, 1 piso", esperado: 720,
+    s: { km: 8, premium: false, plagas: ["rastreros"], colchones: 1, gravedad: "baja", pisos: 1 } },
+  { nombre: "Guadalupe Hidalgo (≈14 km, supuesto), rastreros, alta, 1 piso", esperado: 1080,
+    s: { km: 14, premium: false, plagas: ["rastreros"], colchones: 1, gravedad: "alta", pisos: 1 } },
+];
+
+/* ========================= CÁLCULO ========================= */
+// CALC-START
+const NOMBRES = { rastreros: "Rastreros", roedores: "Roedores", chinches: "Chinches" };
+const NOMBRES_CLIENTE = { rastreros: "rastreros (cucarachas)", roedores: "roedores", chinches: "chinches" };
+
+function cargoDistancia(km, cfg) {
+  const tramos = [...cfg.distancia].sort((a, b) => a.hasta - b.hasta);
+  for (const t of tramos) if (km <= t.hasta) return t.cargo;
+  const ultimo = tramos[tramos.length - 1];
+  return ultimo.cargo + Math.ceil(km - ultimo.hasta) * cfg.kmExtra;
+}
+
+function precioPlaga(plaga, s, cfg) {
+  const g = cfg.gravedad[s.gravedad];
+  if (plaga === "chinches") {
+    const n = Math.max(1, s.colchones);
+    return (cfg.chinches.primerColchon + (n - 1) * cfg.chinches.colchonExtra) * g;
+  }
+  return cfg.base[plaga][s.pisos - 1] * g;
+}
+
+function cotizar(s, cfg) {
+  const lineas = [];
+  const avisos = [];
+  const redondear = v => Math.round(v / cfg.redondeo) * cfg.redondeo;
+
+  // 1) Servicio por plaga (la más cara completa, la otra con % de combinación)
+  const items = s.plagas.map(p => ({ p, v: precioPlaga(p, s, cfg) })).sort((a, b) => b.v - a.v);
+  let servicio = 0;
+  items.forEach((it, i) => {
+    const v = i === 0 ? it.v : it.v * cfg.comboPct / 100;
+    servicio += v;
+    let det = it.p === "chinches" ? `${s.colchones} colchón${s.colchones > 1 ? "es" : ""}` : `${s.pisos} piso${s.pisos > 1 ? "s" : ""}`;
+    det += `, gravedad ${s.gravedad}`;
+    if (i > 0) det += `, ${cfg.comboPct}% por ser adicional`;
+    lineas.push({ concepto: `${NOMBRES[it.p]} (${det})`, monto: v });
+  });
+
+  // 2) Zona premium
+  if (s.premium) {
+    const extra = servicio * cfg.premiumPct / 100;
+    lineas.push({ concepto: `Zona premium (+${cfg.premiumPct}%)`, monto: extra });
+    servicio += extra;
+  }
+
+  // 3) Distancia
+  const dist = cargoDistancia(s.km, cfg);
+  lineas.push({ concepto: `Traslado (${s.kmTexto || s.km + " km"})`, monto: dist });
+
+  const total = redondear(servicio + dist);
+  const refuerzo = redondear(total * cfg.refuerzoPct / 100);
+  const minimo = redondear(total * (1 - cfg.negociacionPct / 100));
+
+  if (s.km > cfg.radioMax) avisos.push(`Fuera del radio de ${cfg.radioMax} km. Revisa si vale la pena el traslado.`);
+  if (s.plagas.includes("roedores") && cfg.base.roedores[0] === DEFAULTS.base.roedores[0]) avisos.push("El precio de roedores es provisional: confírmalo en Ajustes.");
+  if (s.plagas.includes("chinches") && cfg.chinches.primerColchon === DEFAULTS.chinches.primerColchon) avisos.push("El precio de chinches es provisional: confírmalo en Ajustes.");
+
+  return { total, lineas, avisos, refuerzo, minimo };
+}
+// CALC-END
+
+/* ========================= INTERFAZ ========================= */
+const $ = id => document.getElementById(id);
+const fmt = n => "$" + Math.round(n).toLocaleString("es-MX");
+const STORE = "bitrex-cotizador-config-v2";
+const clone = o => JSON.parse(JSON.stringify(o));
+
+let cfg = clone(DEFAULTS);
+try {
+  const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+  if (saved) cfg = Object.assign(clone(DEFAULTS), saved);
+} catch (e) {}
+function guardarCfg() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+
+const estadoInicial = () => ({
+  colonia: "", tramo: "1", kmExacto: cfg.distancia[cfg.distancia.length - 1].hasta + 1, zona: "normal",
+  plaga: "rastreros", plaga2: "", colchones: 1, pisos: 1, gravedad: "baja", nombre: "", telefono: "",
+});
+let u = estadoInicial();   // lo que captura el usuario
+
+// Convierte la captura en el estado que usa la fórmula
+function estadoCalculo() {
+  const ultimo = cfg.distancia[cfg.distancia.length - 1];
+  let km, kmTexto;
+  if (u.tramo === "mas") { km = u.kmExacto; kmTexto = `${km} km`; }
+  else {
+    const i = +u.tramo, t = cfg.distancia[i];
+    km = t.hasta;
+    kmTexto = i === 0 ? `hasta ${t.hasta} km` : `${cfg.distancia[i - 1].hasta}–${t.hasta} km`;
+  }
+  const plagas = [u.plaga, u.plaga2].filter((p, i, a) => p && a.indexOf(p) === i);
+  return { km, kmTexto, premium: u.zona === "premium", plagas, colchones: u.colchones, gravedad: u.gravedad, pisos: u.pisos, fuera: km > cfg.radioMax, ultimo };
+}
+
+// Llena los menús que dependen de la configuración
+function llenarMenus() {
+  const d = cfg.distancia;
+  $("tramo").innerHTML = d.map((t, i) => {
+    const etiqueta = i === 0 ? `Hasta ${t.hasta} km` : `De ${d[i - 1].hasta} a ${t.hasta} km`;
+    return `<option value="${i}">${etiqueta}${t.cargo ? ` (+${fmt(t.cargo)})` : " (sin cargo)"}</option>`;
+  }).join("") + `<option value="mas">Más de ${d[d.length - 1].hasta} km (fuera de radio)</option>`;
+  const desde = d[d.length - 1].hasta + 1;
+  let opts = "";
+  for (let k = desde; k <= cfg.kmMaxLista; k++) opts += `<option value="${k}">${k} km</option>`;
+  $("kmExacto").innerHTML = opts;
+  let c = "";
+  for (let n = 1; n <= cfg.maxColchones; n++) c += `<option value="${n}">${n} colchón${n > 1 ? "es" : ""}</option>`;
+  $("colchones").innerHTML = c;
+}
+
+function pintarEstado() {
+  // Plaga adicional: no puede repetir la principal
+  const opciones = Object.keys(NOMBRES).filter(p => p !== u.plaga);
+  if (u.plaga2 === u.plaga) u.plaga2 = "";
+  $("plaga2").innerHTML = `<option value="">No, solo esa</option>` + opciones.map(p => `<option value="${p}">Sí, también ${NOMBRES[p].toLowerCase()}</option>`).join("");
+
+  $("colonia").value = u.colonia;
+  $("tramo").value = u.tramo;
+  $("kmExacto").value = u.kmExacto;
+  $("zona").value = u.zona;
+  $("plaga").value = u.plaga;
+  $("plaga2").value = u.plaga2;
+  $("colchones").value = u.colchones;
+  $("pisos").value = u.pisos;
+  $("gravedad").value = u.gravedad;
+  $("nombre").value = u.nombre;
+  $("telefono").value = u.telefono;
+
+  // Opciones que aparecen según lo elegido
+  const plagas = [u.plaga, u.plaga2];
+  $("kmBox").classList.toggle("hidden", u.tramo !== "mas");
+  $("colchonesBox").classList.toggle("hidden", !plagas.includes("chinches"));
+  $("pisosBox").classList.toggle("hidden", !(plagas.includes("rastreros") || plagas.includes("roedores")));
+}
+
+function detalleCliente(s) {
+  const partes = [];
+  if (s.plagas.some(p => p !== "chinches")) partes.push(`casa de ${s.pisos} piso${s.pisos > 1 ? "s" : ""}`);
+  if (s.plagas.includes("chinches")) partes.push(`${s.colchones} colchón${s.colchones > 1 ? "es" : ""}`);
+  const t = partes.join(", ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+function mensajeWhatsApp(s, r) {
+  const plaga = s.plagas.map(p => NOMBRES_CLIENTE[p]).join(" y ");
+  const reemplazos = {
+    saludo: u.nombre.trim() ? `¡Hola, ${u.nombre.trim()}!` : "¡Hola!",
+    plaga,
+    detalle: detalleCliente(s),
+    colonia: u.colonia.trim() || "Puebla",
+    precio: fmt(r.total),
+    refuerzo: fmt(r.refuerzo),
+  };
+  return cfg.plantilla.replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : m));
+}
+
+function telefonoWa() {
+  let d = u.telefono.replace(/\D/g, "");
+  if (d.length === 10) d = "52" + d;
+  return d.length >= 12 ? d : "";
+}
+
+let ultimoMensaje = "";
+function render() {
+  const s = estadoCalculo();
+  const r = cotizar(s, cfg);
+  $("price").textContent = fmt(r.total);
+  $("priceMobile").textContent = fmt(r.total);
+  $("refuerzo").textContent = fmt(r.refuerzo);
+  $("minimo").textContent = fmt(r.minimo);
+  $("summary").textContent = (u.colonia ? u.colonia + " · " : "") + s.kmTexto + (s.premium ? " · zona premium" : "");
+  $("breakdown").innerHTML = r.lineas.map(l => `<tr><td>${l.concepto}</td><td>${fmt(l.monto)}</td></tr>`).join("")
+    + `<tr class="tot"><td>Total (redondeado a $${cfg.redondeo})</td><td>${fmt(r.total)}</td></tr>`;
+  $("warns").innerHTML = r.avisos.map(a => `<li>${a}</li>`).join("");
+  $("radioBadge").textContent = s.fuera ? "fuera de radio" : "dentro de radio";
+  $("radioBadge").className = "badge" + (s.fuera ? " warn" : "");
+  const dest = u.colonia ? encodeURIComponent(u.colonia + ", Puebla") : "";
+  $("mapsBtn").href = "https://www.google.com/maps/dir/?api=1&origin=" + encodeURIComponent("Lomas de Angelópolis, San Andrés Cholula, Puebla") + (dest ? "&destination=" + dest : "");
+
+  ultimoMensaje = mensajeWhatsApp(s, r);
+  $("waMsg").textContent = ultimoMensaje;
+  const tel = telefonoWa();
+  $("openWa").setAttribute("aria-disabled", tel ? "false" : "true");
+  $("openWa").href = tel ? `https://wa.me/${tel}?text=${encodeURIComponent(ultimoMensaje)}` : "#";
+  renderCalib();
+}
+
+// Eventos de captura
+const bind = (id, key, conv = v => v, ev = "change") => $(id).addEventListener(ev, e => { u[key] = conv(e.target.value); pintarEstado(); render(); });
+bind("colonia", "colonia", v => v, "input");
+bind("nombre", "nombre", v => v, "input");
+bind("telefono", "telefono", v => v, "input");
+bind("tramo", "tramo");
+bind("kmExacto", "kmExacto", Number);
+bind("zona", "zona");
+bind("plaga", "plaga");
+bind("plaga2", "plaga2");
+bind("colchones", "colchones", Number);
+bind("pisos", "pisos", Number);
+bind("gravedad", "gravedad");
+$("reset").addEventListener("click", () => { u = estadoInicial(); pintarEstado(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); $("colonia").focus(); });
+
+// Copiar
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+async function copiar(txt, msg = "Copiado") {
+  try { await navigator.clipboard.writeText(txt); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  toast(msg);
+}
+$("copyWa").addEventListener("click", () => copiar(ultimoMensaje, "✅ Mensaje copiado. Pégalo en WhatsApp"));
+$("copyWaMobile").addEventListener("click", () => copiar(ultimoMensaje, "✅ Mensaje copiado. Pégalo en WhatsApp"));
+$("copyPrice").addEventListener("click", () => copiar(fmt(cotizar(estadoCalculo(), cfg).total)));
+$("copySummary").addEventListener("click", () => {
+  const s = estadoCalculo(), r = cotizar(s, cfg);
+  const plagas = s.plagas.map(p => NOMBRES[p]).join(" + ");
+  copiar([
+    `Cotización Bitrex — ${new Date().toLocaleDateString("es-MX")}`,
+    `Cliente: ${u.nombre || "—"} ${u.telefono ? "(" + u.telefono + ")" : ""}`.trim(),
+    `Colonia: ${u.colonia || "—"} (${s.kmTexto}${s.premium ? ", zona premium" : ""})`,
+    `Plaga: ${plagas} · ${detalleCliente(s)} · Gravedad ${s.gravedad}`,
+    `Precio: ${fmt(r.total)} · Refuerzo 15 días: ${fmt(r.refuerzo)}`,
+  ].join("\n"), "Resumen copiado");
+});
+
+/* ========================= AJUSTES ========================= */
+function renderAjustes() {
+  const grupos = [], campos = [];
+  let n = 0;
+  const campo = (etiqueta, valor, onChange, step = "1") => {
+    const id = "cfg" + (n++);
+    campos.push({ id, onChange });
+    return `<div class="kv"><label for="${id}">${etiqueta}</label><input id="${id}" type="number" step="${step}" value="${valor}"></div>`;
+  };
+  const pisos = i => `${i + 1} piso${i ? "s" : ""}`;
+
+  grupos.push(`<fieldset><legend>Rastreros (precio base)</legend>${[0,1,2].map(i => campo(pisos(i), cfg.base.rastreros[i], v => cfg.base.rastreros[i] = v)).join("")}</fieldset>`);
+  grupos.push(`<fieldset><legend>Roedores (precio base)</legend>${[0,1,2].map(i => campo(pisos(i), cfg.base.roedores[i], v => cfg.base.roedores[i] = v)).join("")}</fieldset>`);
+  grupos.push(`<fieldset><legend>Chinches</legend>${
+    campo("Primer colchón", cfg.chinches.primerColchon, v => cfg.chinches.primerColchon = v) +
+    campo("Cada colchón extra", cfg.chinches.colchonExtra, v => cfg.chinches.colchonExtra = v)}</fieldset>`);
+  grupos.push(`<fieldset><legend>Multiplicador por gravedad</legend>${
+    ["baja","media","alta"].map(k => campo(k[0].toUpperCase() + k.slice(1), cfg.gravedad[k], v => cfg.gravedad[k] = v, "0.05")).join("")}</fieldset>`);
+  grupos.push(`<fieldset><legend>Cargo por distancia</legend>${
+    cfg.distancia.map((t, i) => campo(`Hasta ${t.hasta} km`, t.cargo, v => cfg.distancia[i].cargo = v)).join("") +
+    campo(`Por km después de ${cfg.distancia[cfg.distancia.length - 1].hasta}`, cfg.kmExtra, v => cfg.kmExtra = v)}</fieldset>`);
+  grupos.push(`<fieldset><legend>Otros</legend>${
+    campo("Zona premium (%)", cfg.premiumPct, v => cfg.premiumPct = v) +
+    campo("Plaga adicional (%)", cfg.comboPct, v => cfg.comboPct = v) +
+    campo("Refuerzo (%)", cfg.refuerzoPct, v => cfg.refuerzoPct = v) +
+    campo("Margen negociación (%)", cfg.negociacionPct, v => cfg.negociacionPct = v) +
+    campo("Redondear a $", cfg.redondeo, v => cfg.redondeo = Math.max(1, v))}</fieldset>`);
+
+  $("sgrid").innerHTML = grupos.join("");
+  campos.forEach(c => $(c.id).addEventListener("input", e => {
+    const v = parseFloat(e.target.value);
+    if (!isNaN(v)) { c.onChange(v); guardarCfg(); llenarMenus(); pintarEstado(); render(); }
+  }));
+  $("plantilla").value = cfg.plantilla;
+}
+$("plantilla").addEventListener("input", e => { cfg.plantilla = e.target.value; guardarCfg(); render(); });
+
+function renderCalib() {
+  $("calib").innerHTML = REFERENCIAS.map(ref => {
+    const r = cotizar(ref.s, cfg).total, dif = r - ref.esperado;
+    return `<div>${ref.nombre}<br>Real: <b>${fmt(ref.esperado)}</b> · Cotizador: <span class="${dif === 0 ? "ok" : "off"}">${fmt(r)} ${dif === 0 ? "✓" : `(${dif > 0 ? "+" : "−"}${fmt(Math.abs(dif))})`}</span></div>`;
+  }).join("");
+}
+$("restore").addEventListener("click", () => {
+  cfg = clone(DEFAULTS);
+  try { localStorage.removeItem(STORE); } catch (e) {}
+  llenarMenus(); renderAjustes(); pintarEstado(); render(); toast("Valores restaurados");
+});
+
+llenarMenus(); renderAjustes(); pintarEstado(); render();
+</script>
+</body>
+</html>
