@@ -305,10 +305,9 @@ const DEFAULTS = {
 
 Incluye:
 ✅ Productos biodegradables, seguros para sus mascotas
-✅ Garantía de 4 meses (después del refuerzo)
 ⏱️ Solo hay que salir de casa 1 hora
 
-🔁 A los 15 días se hace un refuerzo para acabar con los huevecillos; tiene un costo de {refuerzo}.
+🔁 *Opcional:* refuerzo a los 15 días por {refuerzo}. Se recomienda para acabar con los huevecillos y con él su servicio queda con garantía de 4 meses.
 
 ¿Le queda bien esta semana o prefiere la siguiente? 📅`,
 };
@@ -403,7 +402,7 @@ let cfg = clone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || "null");
   // Plantillas de versiones anteriores (saludo inicial o "de tú"): se cambian por la nueva
-  if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla === DEFAULTS.plantilla.replace("¿Le queda bien esta semana o prefiere la siguiente? 📅", "¿Qué día le queda bien para agendar? 📅"))) delete saved.plantilla;
+  if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla.includes("se hace un refuerzo para acabar con los huevecillos; tiene un costo de"))) delete saved.plantilla;
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
 function guardarCfg() {
