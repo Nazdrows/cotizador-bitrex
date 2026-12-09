@@ -64,7 +64,13 @@
   table.bd td{padding:6px 0;border-bottom:1px dashed var(--line)}
   table.bd td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:8px}
   table.bd tr.tot td{border-bottom:none;font-weight:800;padding-top:10px}
-  .extras{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+  .niveles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0 4px}
+  .niveles button{min-height:62px;padding:8px 4px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink);font-family:inherit;text-align:center}
+  .niveles button span{display:block;font-size:.75rem;color:var(--muted);font-weight:600}
+  .niveles button b{display:block;font-size:1.08rem;font-variant-numeric:tabular-nums;margin-top:2px}
+  .niveles button[aria-checked=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .niveles button[aria-checked=true] span{color:var(--accent)}
+  .extras{display:grid;grid-template-columns:1fr;gap:8px;margin:10px 0}
   .extras div{background:var(--bg);border-radius:10px;padding:10px}
   .extras b{display:block;font-size:1.1rem}
   .extras span{font-size:.75rem;color:var(--muted)}
@@ -197,13 +203,18 @@
   <!-- RESULTADO -->
   <aside class="result">
     <div class="card">
-      <h2>Precio sugerido</h2>
+      <h2 id="priceTitle">Precio a cobrar · sugerido</h2>
       <div class="price" id="price">$0</div>
+      <div class="niveles" role="radiogroup" aria-label="Precio a cobrar" id="niveles">
+        <button type="button" role="radio" data-nivel="sugerido"><span>Sugerido</span><b>$0</b></button>
+        <button type="button" role="radio" data-nivel="medio"><span>Medio</span><b>$0</b></button>
+        <button type="button" role="radio" data-nivel="bajo"><span>Bajo</span><b>$0</b></button>
+      </div>
+      <div class="hint">Toca un precio: es el que se usa en el mensaje de WhatsApp.</div>
       <div class="sub" id="summary"></div>
       <table class="bd" id="breakdown"></table>
       <div class="extras">
-        <div><span>Refuerzo 15 días</span><b id="refuerzo">$0</b></div>
-        <div><span>No bajar de</span><b id="minimo">$0</b></div>
+        <div><span>Refuerzo 15 días (con el precio elegido)</span><b id="refuerzo">$0</b></div>
       </div>
       <ul class="warns" id="warns"></ul>
     </div>
@@ -246,7 +257,7 @@
 </main>
 
 <div class="mobilebar">
-  <div><span>Precio sugerido</span><b id="priceMobile">$0</b></div>
+  <div><span id="labelMobile">Precio sugerido</span><b id="priceMobile">$0</b></div>
   <button class="btn wa" id="copyWaMobile" style="flex:0 0 auto">📋 Copiar WhatsApp</button>
 </div>
 <div class="toast" id="toast"></div>
@@ -280,10 +291,11 @@ const DEFAULTS = {
   premiumPct: 20,       // % extra sobre el servicio en zona premium
   comboPct: 60,         // % que se cobra de la plaga adicional en la misma visita
   refuerzoPct: 50,      // % del servicio que cuesta el refuerzo a 15 días
-  negociacionPct: 10,   // margen máximo de descuento
+  medioPct: 5,          // % de descuento del "precio medio"
+  negociacionPct: 10,   // % de descuento del "precio bajo" (lo mínimo que se cobra)
   redondeo: 10,         // redondear a múltiplos de $
   plantilla:
-`{nombre}te paso la cotización 👇
+`{nombre}le comparto su cotización 👇
 
 🔹 Fumigación de {plaga}
 🏠 {detalle}
@@ -292,13 +304,13 @@ const DEFAULTS = {
 💰 *Total: {precio}*
 
 Incluye:
-✅ Productos biodegradables, seguros para tus mascotas
+✅ Productos biodegradables, seguros para sus mascotas
 ✅ Garantía de 4 meses (después del refuerzo)
 ⏱️ Solo hay que salir de casa 1 hora
 
-🔁 A los 15 días se hace un refuerzo para acabar con los huevecillos; ese tiene un costo de {refuerzo}.
+🔁 A los 15 días se hace un refuerzo para acabar con los huevecillos; tiene un costo de {refuerzo}.
 
-¿Qué día te queda bien para agendar? 📅`,
+¿Qué día le queda bien para agendar? 📅`,
 };
 
 // Casos reales para revisar que la fórmula cuadre
@@ -365,13 +377,19 @@ function cotizar(s, cfg) {
   lineas.push({ concepto: `Traslado (${s.kmTexto || s.km + " km"})`, monto: dist });
 
   const total = redondear(servicio + dist);
-  const refuerzo = redondear(total * cfg.refuerzoPct / 100);
-  const minimo = redondear(total * (1 - cfg.negociacionPct / 100));
+  // Tres niveles de precio para negociar: sugerido, medio y bajo
+  const niveles = {};
+  for (const [k, pct] of [["sugerido", 0], ["medio", cfg.medioPct], ["bajo", cfg.negociacionPct]]) {
+    const precio = redondear(total * (1 - pct / 100));
+    niveles[k] = { precio, pct, refuerzo: redondear(precio * cfg.refuerzoPct / 100) };
+  }
+  const refuerzo = niveles.sugerido.refuerzo;
+  const minimo = niveles.bajo.precio;
 
   if (s.km > cfg.radioMax) avisos.push(`Fuera del radio de ${cfg.radioMax} km. Revisa si vale la pena el traslado.`);
   if (s.plagas.includes("roedores") && cfg.base.roedores[0] === DEFAULTS.base.roedores[0]) avisos.push("El precio de roedores es provisional: confírmalo en Ajustes.");
 
-  return { total, lineas, avisos, refuerzo, minimo };
+  return { total, lineas, avisos, refuerzo, minimo, niveles };
 }
 // CALC-END
 
@@ -384,15 +402,15 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let cfg = clone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || "null");
-  // La primera versión empezaba con "Gracias por contactar"; si es esa, se cambia por la nueva
-  if (saved && typeof saved.plantilla === "string" && saved.plantilla.includes("Gracias por contactar")) delete saved.plantilla;
+  // Plantillas de versiones anteriores (saludo inicial o "de tú"): se cambian por la nueva
+  if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización"))) delete saved.plantilla;
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
 function guardarCfg() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
 
 const estadoInicial = () => ({
   colonia: "", tramo: "1", kmExacto: cfg.distancia[cfg.distancia.length - 1].hasta + 1, zona: "normal",
-  plaga: "rastreros", plaga2: "", colchones: 1, pisos: 1, gravedad: "baja", nombre: "", telefono: "",
+  plaga: "rastreros", plaga2: "", colchones: 1, pisos: 1, gravedad: "baja", nombre: "", telefono: "", nivel: "sugerido",
 });
 let u = estadoInicial();   // lo que captura el usuario
 
@@ -466,8 +484,8 @@ function mensajeWhatsApp(s, r) {
     plaga,
     detalle: detalleCliente(s),
     colonia: u.colonia.trim() || "Puebla",
-    precio: fmt(r.total),
-    refuerzo: fmt(r.refuerzo),
+    precio: fmt(r.niveles[u.nivel].precio),
+    refuerzo: fmt(r.niveles[u.nivel].refuerzo),
   };
   const txt = cfg.plantilla.replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : m));
   return txt.charAt(0).toUpperCase() + txt.slice(1);
@@ -483,13 +501,22 @@ let ultimoMensaje = "";
 function render() {
   const s = estadoCalculo();
   const r = cotizar(s, cfg);
-  $("price").textContent = fmt(r.total);
-  $("priceMobile").textContent = fmt(r.total);
-  $("refuerzo").textContent = fmt(r.refuerzo);
-  $("minimo").textContent = fmt(r.minimo);
+  const elegido = r.niveles[u.nivel];
+  $("price").textContent = fmt(elegido.precio);
+  $("priceTitle").textContent = `Precio a cobrar · ${u.nivel}`;
+  $("priceMobile").textContent = fmt(elegido.precio);
+  $("labelMobile").textContent = `Precio ${u.nivel}`;
+  $("refuerzo").textContent = fmt(elegido.refuerzo);
+  document.querySelectorAll("#niveles button").forEach(b => {
+    const n = r.niveles[b.dataset.nivel];
+    b.setAttribute("aria-checked", b.dataset.nivel === u.nivel);
+    b.querySelector("b").textContent = fmt(n.precio);
+    b.querySelector("span").textContent = b.dataset.nivel === "sugerido" ? "Sugerido" : `${b.dataset.nivel === "medio" ? "Medio" : "Bajo"} −${n.pct}%`;
+  });
   $("summary").textContent = (u.colonia ? u.colonia + " · " : "") + s.kmTexto + (s.premium ? " · zona premium" : "");
   $("breakdown").innerHTML = r.lineas.map(l => `<tr><td>${l.concepto}</td><td>${fmt(l.monto)}</td></tr>`).join("")
-    + `<tr class="tot"><td>Total (redondeado a $${cfg.redondeo})</td><td>${fmt(r.total)}</td></tr>`;
+    + `<tr class="tot"><td>Precio sugerido (redondeado a $${cfg.redondeo})</td><td>${fmt(r.total)}</td></tr>`
+    + (u.nivel !== "sugerido" ? `<tr><td>Descuento precio ${u.nivel} (−${elegido.pct}%)</td><td>−${fmt(r.total - elegido.precio)}</td></tr><tr class="tot"><td>A cobrar</td><td>${fmt(elegido.precio)}</td></tr>` : "");
   $("warns").innerHTML = r.avisos.map(a => `<li>${a}</li>`).join("");
   $("radioBadge").textContent = s.fuera ? "fuera de radio" : "dentro de radio";
   $("radioBadge").className = "badge" + (s.fuera ? " warn" : "");
@@ -517,6 +544,7 @@ bind("plaga2", "plaga2");
 bind("colchones", "colchones", Number);
 bind("pisos", "pisos", Number);
 bind("gravedad", "gravedad");
+document.querySelectorAll("#niveles button").forEach(b => b.addEventListener("click", () => { u.nivel = b.dataset.nivel; render(); }));
 $("reset").addEventListener("click", () => { u = estadoInicial(); pintarEstado(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); $("colonia").focus(); });
 
 // Copiar
@@ -528,7 +556,7 @@ async function copiar(txt, msg = "Copiado") {
 }
 $("copyWa").addEventListener("click", () => copiar(ultimoMensaje, "✅ Mensaje copiado. Pégalo en WhatsApp"));
 $("copyWaMobile").addEventListener("click", () => copiar(ultimoMensaje, "✅ Mensaje copiado. Pégalo en WhatsApp"));
-$("copyPrice").addEventListener("click", () => copiar(fmt(cotizar(estadoCalculo(), cfg).total)));
+$("copyPrice").addEventListener("click", () => copiar(fmt(cotizar(estadoCalculo(), cfg).niveles[u.nivel].precio)));
 $("copySummary").addEventListener("click", () => {
   const s = estadoCalculo(), r = cotizar(s, cfg);
   const plagas = s.plagas.map(p => NOMBRES[p]).join(" + ");
@@ -537,7 +565,7 @@ $("copySummary").addEventListener("click", () => {
     `Cliente: ${u.nombre || "—"} ${u.telefono ? "(" + u.telefono + ")" : ""}`.trim(),
     `Colonia: ${u.colonia || "—"} (${s.kmTexto}${s.premium ? ", zona premium" : ""})`,
     `Plaga: ${plagas} · ${detalleCliente(s)} · Gravedad ${s.gravedad}`,
-    `Precio: ${fmt(r.total)} · Refuerzo 15 días: ${fmt(r.refuerzo)}`,
+    `Precio cobrado: ${fmt(r.niveles[u.nivel].precio)} (${u.nivel}; sugerido ${fmt(r.total)}) · Refuerzo 15 días: ${fmt(r.niveles[u.nivel].refuerzo)}`,
   ].join("\n"), "Resumen copiado");
 });
 
@@ -565,7 +593,8 @@ function renderAjustes() {
     campo("Zona premium (%)", cfg.premiumPct, v => cfg.premiumPct = v) +
     campo("Plaga adicional (%)", cfg.comboPct, v => cfg.comboPct = v) +
     campo("Refuerzo (%)", cfg.refuerzoPct, v => cfg.refuerzoPct = v) +
-    campo("Margen negociación (%)", cfg.negociacionPct, v => cfg.negociacionPct = v) +
+    campo("Descuento precio medio (%)", cfg.medioPct, v => cfg.medioPct = v) +
+    campo("Descuento precio bajo (%)", cfg.negociacionPct, v => cfg.negociacionPct = v) +
     campo("Redondear a $", cfg.redondeo, v => cfg.redondeo = Math.max(1, v))}</fieldset>`);
 
   $("sgrid").innerHTML = grupos.join("");

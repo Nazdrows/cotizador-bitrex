@@ -18,7 +18,7 @@ precio = servicio × gravedad  (+ % zona premium)  + cargo por traslado   → re
 | Zona premium | +20 % sobre el servicio |
 | Roedores + otra plaga en la misma visita | la más cara completa, la otra al 60 % |
 | Refuerzo 15 días | 50 % del total |
-| “No bajar de” | total − 10 % |
+| Precio a cobrar (botones) | Sugerido · Medio (−5 %) · Bajo (−10 %); el elegido va en el mensaje |
 
 Cuadra con los dos casos reales:
 - Colonia cercana (~8 km), cucarachas, baja, 1 piso → **$720**
