@@ -184,7 +184,7 @@
       <h2>3 · Cliente <span class="hint" style="text-transform:none;letter-spacing:0">(opcional)</span></h2>
       <div class="field">
         <label for="nombre">Nombre</label>
-        <input id="nombre" type="text" placeholder="Ej. Sra. Laura" autocomplete="off">
+        <input id="nombre" type="text" placeholder="Ej. Laura" autocomplete="off">
       </div>
       <div class="field">
         <label for="telefono">WhatsApp del cliente</label>
@@ -232,7 +232,7 @@
       <fieldset>
         <legend>Plantilla del mensaje de WhatsApp</legend>
         <textarea id="plantilla"></textarea>
-        <div class="hint">Se reemplazan automáticamente: <code>{saludo}</code> <code>{plaga}</code> <code>{detalle}</code> <code>{colonia}</code> <code>{precio}</code> <code>{refuerzo}</code>. Usa *texto* para negritas en WhatsApp.</div>
+        <div class="hint">Se reemplazan automáticamente: <code>{nombre}</code> <code>{plaga}</code> <code>{detalle}</code> <code>{colonia}</code> <code>{precio}</code> <code>{refuerzo}</code>. Usa *texto* para negritas en WhatsApp.</div>
       </fieldset>
       <fieldset class="calib">
         <legend>Casos de referencia (calibración)</legend>
@@ -283,22 +283,22 @@ const DEFAULTS = {
   negociacionPct: 10,   // margen máximo de descuento
   redondeo: 10,         // redondear a múltiplos de $
   plantilla:
-`{saludo} 👋 Gracias por contactar a *Bitrex Puebla*.
+`{nombre}te paso la cotización 👇
 
-Te comparto tu cotización:
+🔹 Fumigación de {plaga}
+🏠 {detalle}
+📍 {colonia}
 
-🔹 *Servicio:* Fumigación de {plaga}
-🏠 *Detalle:* {detalle}
-📍 *Zona:* {colonia}
+💰 *Total: {precio}*
 
-💰 *Precio: {precio}*
-
+Incluye:
 ✅ Productos biodegradables, seguros para tus mascotas
-✅ Garantía de 4 meses (aplica después del refuerzo)
-🔁 Refuerzo a los 15 días: {refuerzo}. Lo recomendamos para eliminar huevecillos y cortar el ciclo de la plaga.
-⏱️ El día del servicio solo necesitas salir de casa 1 hora.
+✅ Garantía de 4 meses (después del refuerzo)
+⏱️ Solo hay que salir de casa 1 hora
 
-¿Qué día te acomoda para agendar? 📅`,
+🔁 A los 15 días se hace un refuerzo para acabar con los huevecillos; ese tiene un costo de {refuerzo}.
+
+¿Qué día te queda bien para agendar? 📅`,
 };
 
 // Casos reales para revisar que la fórmula cuadre
@@ -379,6 +379,8 @@ const clone = o => JSON.parse(JSON.stringify(o));
 let cfg = clone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || "null");
+  // La primera versión empezaba con "Gracias por contactar"; si es esa, se cambia por la nueva
+  if (saved && typeof saved.plantilla === "string" && saved.plantilla.includes("Gracias por contactar")) delete saved.plantilla;
   if (saved) cfg = Object.assign(clone(DEFAULTS), saved);
 } catch (e) {}
 function guardarCfg() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
@@ -455,6 +457,7 @@ function detalleCliente(s) {
 function mensajeWhatsApp(s, r) {
   const plaga = s.plagas.map(p => NOMBRES_CLIENTE[p]).join(" y ");
   const reemplazos = {
+    nombre: u.nombre.trim() ? `${u.nombre.trim()}, ` : "",
     saludo: u.nombre.trim() ? `¡Hola, ${u.nombre.trim()}!` : "¡Hola!",
     plaga,
     detalle: detalleCliente(s),
@@ -462,7 +465,8 @@ function mensajeWhatsApp(s, r) {
     precio: fmt(r.total),
     refuerzo: fmt(r.refuerzo),
   };
-  return cfg.plantilla.replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : m));
+  const txt = cfg.plantilla.replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : m));
+  return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
 
 function telefonoWa() {
