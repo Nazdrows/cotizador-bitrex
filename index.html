@@ -310,7 +310,7 @@ Incluye:
 
 🔁 A los 15 días se hace un refuerzo para acabar con los huevecillos; tiene un costo de {refuerzo}.
 
-¿Qué día le queda bien para agendar? 📅`,
+¿Le queda bien esta semana o prefiere la siguiente? 📅`,
 };
 
 // Casos reales para revisar que la fórmula cuadre
@@ -403,10 +403,15 @@ let cfg = clone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(STORE) || "null");
   // Plantillas de versiones anteriores (saludo inicial o "de tú"): se cambian por la nueva
-  if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización"))) delete saved.plantilla;
+  if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla === DEFAULTS.plantilla.replace("¿Le queda bien esta semana o prefiere la siguiente? 📅", "¿Qué día le queda bien para agendar? 📅"))) delete saved.plantilla;
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
-function guardarCfg() { try { localStorage.setItem(STORE, JSON.stringify(cfg)); } catch (e) {} }
+function guardarCfg() {
+  // La plantilla solo se guarda si la cambiaste; así las mejoras al mensaje llegan solas
+  const datos = Object.assign({}, cfg);
+  if (datos.plantilla === DEFAULTS.plantilla) delete datos.plantilla;
+  try { localStorage.setItem(STORE, JSON.stringify(datos)); } catch (e) {}
+}
 
 const estadoInicial = () => ({
   colonia: "", tramo: "1", kmExacto: cfg.distancia[cfg.distancia.length - 1].hasta + 1, zona: "normal",
