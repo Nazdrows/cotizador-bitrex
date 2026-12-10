@@ -277,7 +277,7 @@ const DEFAULTS = {
   // Precio base por pisos [1 piso, 2 pisos, 3 pisos], gravedad baja, sin cargo de distancia
   base: {
     rastreros: [680, 920, 1190],   // catálogo actual
-    roedores:  [850, 1150, 1490],  // POR CONFIRMAR
+    roedores:  [680, 920, 1190],   // mismo precio que rastreros
   },
   // Chinches: misma fumigación que rastreros (precio por pisos) + un extra por cada cama
   chinches: { porCama: 100 },
@@ -396,7 +396,6 @@ function cotizar(s, cfg) {
   const minimo = niveles.bajo.precio;
 
   if (s.km > cfg.radioMax) avisos.push(`Fuera del radio de ${cfg.radioMax} km. Revisa si vale la pena el traslado.`);
-  if (s.plagas.includes("roedores") && cfg.base.roedores[0] === DEFAULTS.base.roedores[0]) avisos.push("El precio de roedores es provisional: confírmalo en Ajustes.");
 
   return { total, lineas, avisos, refuerzo, minimo, niveles };
 }
@@ -413,6 +412,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(STORE) || "null");
   // Plantillas de versiones anteriores (saludo inicial o "de tú"): se cambian por la nueva
   if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla.includes("se hace un refuerzo para acabar con los huevecillos; tiene un costo de"))) delete saved.plantilla;
+  if (saved && saved.base && Array.isArray(saved.base.roedores) && saved.base.roedores.join() === "850,1150,1490") saved.base.roedores = clone(DEFAULTS.base.roedores);
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
 function guardarCfg() {

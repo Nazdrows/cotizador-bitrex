@@ -11,7 +11,7 @@ precio = servicio × gravedad  (+ % zona premium)  + cargo por traslado   → re
 | Parámetro | Valor actual |
 |---|---|
 | Rastreros (cucarachas), base por pisos | 1 piso $680 · 2 pisos $920 · 3 pisos $1,190 |
-| Roedores, base por pisos | $850 · $1,150 · $1,490 *(provisional)* |
+| Roedores, base por pisos | igual que rastreros: $680 · $920 · $1,190 |
 | Chinches | Igual que rastreros por pisos + $100 por cama (rastreros + chinches no se cobra doble) |
 | Gravedad | baja ×1.0 · media ×1.2 · alta ×1.4 |
 | Traslado desde Lomas de Angelópolis | hasta 3 km $0 · 5 km $20 · 8 km $40 · 10 km $70 · 12 km $100 · después +$15/km |
