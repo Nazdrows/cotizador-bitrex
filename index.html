@@ -297,7 +297,7 @@ const DEFAULTS = {
   radioMax: 12,         // km; arriba de esto se marca "fuera de radio"
   deptoPct: 0,          // ajuste del departamento vs. casa de 1 piso (%, negativo = más barato)
   premiumPct: 20,       // % extra sobre el servicio en zona premium
-  comboPct: 60,         // % que se cobra de la plaga adicional en la misma visita
+  comboPct: 15,         // % que suma roedores cuando va con otra plaga en la misma visita
   refuerzoPct: 50,      // % del servicio que cuesta el refuerzo a 15 días
   medioPct: 5,          // % de descuento del "precio medio"
   negociacionPct: 10,   // % de descuento del "precio bajo" (lo mínimo que se cobra)
@@ -356,14 +356,15 @@ function cotizar(s, cfg) {
   //    rastreros y chinches comparten la misma base; roedores es otro servicio.
   const conChinches = s.plagas.includes("chinches");
   const bases = [...new Set(s.plagas.map(p => (p === "chinches" ? "rastreros" : p)))];
-  const items = bases.map(p => ({ p, v: precioPlaga(p, s, cfg) })).sort((a, b) => b.v - a.v);
+  // Si roedores va con otra plaga, la otra se cobra completa y roedores solo suma un porcentaje
+  const items = bases.map(p => ({ p, v: precioPlaga(p, s, cfg) })).sort((a, b) => (a.p === "roedores") - (b.p === "roedores") || b.v - a.v);
   let servicio = 0;
   items.forEach((it, i) => {
     const v = i === 0 ? it.v : it.v * cfg.comboPct / 100;
     servicio += v;
     let nombre = NOMBRES[it.p];
     if (it.p === "rastreros" && conChinches) nombre = s.plagas.includes("rastreros") ? "Rastreros + chinches" : "Chinches";
-    lineas.push({ concepto: `${nombre} (${pisosTxt}${i > 0 ? `, ${cfg.comboPct}% por ser adicional` : ""})`, monto: v });
+    lineas.push({ concepto: i > 0 ? `${nombre} junto con otra plaga (+${cfg.comboPct}%)` : `${nombre} (${pisosTxt})`, monto: v });
   });
 
   // 1b) Extra por trabajo en camas (chinches)
@@ -413,6 +414,7 @@ try {
   // Plantillas de versiones anteriores (saludo inicial o "de tú"): se cambian por la nueva
   if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla.includes("se hace un refuerzo para acabar con los huevecillos; tiene un costo de"))) delete saved.plantilla;
   if (saved && saved.base && Array.isArray(saved.base.roedores) && saved.base.roedores.join() === "850,1150,1490") saved.base.roedores = clone(DEFAULTS.base.roedores);
+  if (saved && saved.comboPct === 60) delete saved.comboPct;
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
 function guardarCfg() {
@@ -609,7 +611,7 @@ function renderAjustes() {
   grupos.push(`<fieldset><legend>Otros</legend>${
     campo("Ajuste departamento (%)", cfg.deptoPct, v => cfg.deptoPct = v) +
     campo("Zona premium (%)", cfg.premiumPct, v => cfg.premiumPct = v) +
-    campo("Plaga adicional (%)", cfg.comboPct, v => cfg.comboPct = v) +
+    campo("Roedores con otra plaga (+%)", cfg.comboPct, v => cfg.comboPct = v) +
     campo("Refuerzo (%)", cfg.refuerzoPct, v => cfg.refuerzoPct = v) +
     campo("Descuento precio medio (%)", cfg.medioPct, v => cfg.medioPct = v) +
     campo("Descuento precio bajo (%)", cfg.negociacionPct, v => cfg.negociacionPct = v) +

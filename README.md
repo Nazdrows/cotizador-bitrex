@@ -17,7 +17,7 @@ precio = servicio × gravedad  (+ % zona premium)  + cargo por traslado   → re
 | Traslado desde Lomas de Angelópolis | hasta 3 km $0 · 5 km $20 · 8 km $40 · 10 km $70 · 12 km $100 · después +$15/km |
 | Departamento | precio de casa de 1 piso (ajustable en %) |
 | Zona premium | +20 % sobre el servicio |
-| Roedores + otra plaga en la misma visita | la más cara completa, la otra al 60 % |
+| Roedores + otra plaga en la misma visita | la otra plaga completa y roedores suma +15 % (ajustable) |
 | Refuerzo 15 días | 50 % del total |
 | Precio a cobrar (botones) | Sugerido · Medio (−5 %) · Bajo (−10 %); el elegido va en el mensaje |
 
