@@ -486,6 +486,19 @@ function pintarEstado() {
   $("colchonesBox").classList.toggle("hidden", !plagas.includes("chinches"));
 }
 
+// "lomas de angelopolis iii" -> "Lomas de Angelopolis III": mayúscula al inicio de cada palabra,
+// conectores en minúscula y números romanos en mayúsculas
+function nombrePropio(txt) {
+  const palabras = txt.trim().replace(/\s+/g, " ").toLowerCase().split(" ");
+  return palabras.map((w, i) => {
+    if (/^(i|ii|iii|iv|v|vi|vii|viii|ix|x)$/.test(w)) return w.toUpperCase();
+    // "de", "del", "y" van en minúscula; "la/las/los/el" solo después de "de" (Lomas de la Hacienda, pero Y La Vista)
+    if (i > 0 && ["de", "del", "y", "e"].includes(w)) return w;
+    if (i > 0 && ["la", "las", "los", "el"].includes(w) && palabras[i - 1] === "de") return w;
+    return w.charAt(0).toUpperCase() + w.slice(1);
+  }).join(" ");
+}
+
 function detalleCliente(s) {
   const partes = [];
   partes.push(s.inmueble === "departamento" ? "departamento" : `casa de ${s.pisos} piso${s.pisos > 1 ? "s" : ""}`);
@@ -501,7 +514,7 @@ function mensajeWhatsApp(s, r) {
     saludo: u.nombre.trim() ? `¡Hola, ${u.nombre.trim()}!` : "¡Hola!",
     plaga,
     detalle: detalleCliente(s),
-    colonia: u.colonia.trim() || "Puebla",
+    colonia: nombrePropio(u.colonia) || "Puebla",
     precio: fmt(r.niveles[u.nivel].precio),
     refuerzo: fmt(r.niveles[u.nivel].refuerzo),
   };
@@ -531,7 +544,7 @@ function render() {
     b.querySelector("b").textContent = fmt(n.precio);
     b.querySelector("span").textContent = b.dataset.nivel === "sugerido" ? "Sugerido" : `${b.dataset.nivel === "medio" ? "Medio" : "Bajo"} −${n.pct}%`;
   });
-  $("summary").textContent = (u.colonia ? u.colonia + " · " : "") + s.kmTexto + (s.premium ? " · zona premium" : "");
+  $("summary").textContent = (u.colonia.trim() ? nombrePropio(u.colonia) + " · " : "") + s.kmTexto + (s.premium ? " · zona premium" : "");
   $("breakdown").innerHTML = r.lineas.map(l => `<tr><td>${l.concepto}</td><td>${fmt(l.monto)}</td></tr>`).join("")
     + `<tr class="tot"><td>Precio sugerido (redondeado a $${cfg.redondeo})</td><td>${fmt(r.total)}</td></tr>`
     + (u.nivel !== "sugerido" ? `<tr><td>Descuento precio ${u.nivel} (−${elegido.pct}%)</td><td>−${fmt(r.total - elegido.precio)}</td></tr><tr class="tot"><td>A cobrar</td><td>${fmt(elegido.precio)}</td></tr>` : "");
@@ -582,7 +595,7 @@ $("copySummary").addEventListener("click", () => {
   copiar([
     `Cotización Bitrex — ${new Date().toLocaleDateString("es-MX")}`,
     `Cliente: ${u.nombre || "—"} ${u.telefono ? "(" + u.telefono + ")" : ""}`.trim(),
-    `Colonia: ${u.colonia || "—"} (${s.kmTexto}${s.premium ? ", zona premium" : ""})`,
+    `Colonia: ${nombrePropio(u.colonia) || "—"} (${s.kmTexto}${s.premium ? ", zona premium" : ""})`,
     `Plaga: ${plagas} · ${detalleCliente(s)} · Gravedad ${s.gravedad}`,
     `Precio cobrado: ${fmt(r.niveles[u.nivel].precio)} (${u.nivel}; sugerido ${fmt(r.total)}) · Refuerzo 15 días: ${fmt(r.niveles[u.nivel].refuerzo)}`,
   ].join("\n"), "Resumen copiado");
