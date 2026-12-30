@@ -250,7 +250,7 @@
       <fieldset>
         <legend>Plantilla del mensaje de WhatsApp</legend>
         <textarea id="plantilla"></textarea>
-        <div class="hint">Se reemplazan automáticamente: <code>{nombre}</code> <code>{plaga}</code> <code>{detalle}</code> <code>{colonia}</code> <code>{precio}</code> <code>{refuerzo}</code>. Usa *texto* para negritas en WhatsApp.</div>
+        <div class="hint">Se reemplazan automáticamente: <code>{nombre}</code> <code>{plaga}</code> <code>{detalle}</code> <code>{colonia}</code> <code>{precio}</code> <code>{refuerzo}</code> <code>{interiores}</code> (cajones, alacenas y closets si la plaga es media o alta). Usa *texto* para negritas en WhatsApp.</div>
       </fieldset>
       <fieldset class="calib">
         <legend>Casos de referencia (calibración)</legend>
@@ -276,8 +276,8 @@
 const DEFAULTS = {
   // Precio base por pisos [1 piso, 2 pisos, 3 pisos], gravedad baja, sin cargo de distancia
   base: {
-    rastreros: [680, 920, 1190],   // catálogo actual
-    roedores:  [680, 920, 1190],   // mismo precio que rastreros
+    rastreros: [640, 870, 1130],   // el sugerido equivale al "precio medio" anterior
+    roedores:  [640, 870, 1130],   // mismo precio que rastreros
   },
   // Chinches: misma fumigación que rastreros (precio por pisos) + un extra por cada cama
   chinches: { porCama: 100 },
@@ -291,16 +291,17 @@ const DEFAULTS = {
     { hasta: 8,  cargo: 40 },
     { hasta: 10, cargo: 70 },
     { hasta: 12, cargo: 100 },
+    { hasta: 15, cargo: 100 },   // de 12 a 15 km se cobra como 12
   ],
   kmExtra: 15,          // $ por cada km después del último tramo
-  kmMaxLista: 35,       // hasta cuántos km mostrar en el menú de "más de 12 km"
+  kmMaxLista: 35,       // hasta cuántos km mostrar en el menú de "más de 15 km"
   radioMax: 12,         // km; arriba de esto se marca "fuera de radio"
   deptoPct: 0,          // ajuste del departamento vs. casa de 1 piso (%, negativo = más barato)
   premiumPct: 20,       // % extra sobre el servicio en zona premium
   comboPct: 15,         // % que suma roedores cuando va con otra plaga en la misma visita
   refuerzoPct: 50,      // % del servicio que cuesta el refuerzo a 15 días
-  medioPct: 5,          // % de descuento del "precio medio"
-  negociacionPct: 10,   // % de descuento del "precio bajo" (lo mínimo que se cobra)
+  medioPct: 3,          // % de descuento del "precio medio"
+  negociacionPct: 5,    // % de descuento del "precio bajo" (lo mínimo que se cobra)
   redondeo: 10,         // redondear a múltiplos de $
   plantilla:
 `{nombre}le comparto su cotización 👇
@@ -312,7 +313,9 @@ const DEFAULTS = {
 💰 *Total: {precio}*
 
 Incluye:
-✅ Productos biodegradables, seguros para sus mascotas
+✅ Fumigación por dentro y por fuera
+{interiores}
+✅ Productos biodegradables que no afectan a plantas, mascotas ni personas con alergias
 ⏱️ Solo hay que salir de casa 1 hora
 
 🔁 *Opcional:* refuerzo a los 15 días por {refuerzo}. Se recomienda para acabar con los huevecillos y con él su servicio queda con garantía de 4 meses.
@@ -322,10 +325,10 @@ Incluye:
 
 // Casos reales para revisar que la fórmula cuadre
 const REFERENCIAS = [
-  { nombre: "Colonia cercana (≈8 km), rastreros, baja, 1 piso", esperado: 720,
+  { nombre: "Colonia cercana (≈8 km), rastreros, baja, 1 piso — antes precio medio", esperado: 680,
     s: { km: 8, premium: false, plagas: ["rastreros"], colchones: 1, gravedad: "baja", pisos: 1 } },
-  { nombre: "Guadalupe Hidalgo (≈14 km, supuesto), rastreros, alta, 1 piso", esperado: 1080,
-    s: { km: 14, premium: false, plagas: ["rastreros"], colchones: 1, gravedad: "alta", pisos: 1 } },
+  { nombre: "Casa de 2 pisos (≈8 km), rastreros, baja — antes precio medio", esperado: 910,
+    s: { km: 8, premium: false, plagas: ["rastreros"], colchones: 1, gravedad: "baja", pisos: 2 } },
 ];
 
 /* ========================= CÁLCULO ========================= */
@@ -415,6 +418,12 @@ try {
   if (saved && typeof saved.plantilla === "string" && (saved.plantilla.includes("Gracias por contactar") || saved.plantilla.includes("te paso la cotización") || saved.plantilla.includes("se hace un refuerzo para acabar con los huevecillos; tiene un costo de"))) delete saved.plantilla;
   if (saved && saved.base && Array.isArray(saved.base.roedores) && saved.base.roedores.join() === "850,1150,1490") saved.base.roedores = clone(DEFAULTS.base.roedores);
   if (saved && saved.comboPct === 60) delete saved.comboPct;
+  // Dic 2026: el precio medio anterior pasa a ser el sugerido; 12-15 km se cobra como 12; nuevo "Incluye"
+  if (saved && saved.base) for (const k of ["rastreros", "roedores"]) if (Array.isArray(saved.base[k]) && saved.base[k].join() === "680,920,1190") saved.base[k] = clone(DEFAULTS.base[k]);
+  if (saved && saved.medioPct === 5) delete saved.medioPct;
+  if (saved && saved.negociacionPct === 10) delete saved.negociacionPct;
+  if (saved && Array.isArray(saved.distancia) && saved.distancia.length && saved.distancia[saved.distancia.length - 1].hasta === 12) saved.distancia.push({ hasta: 15, cargo: saved.distancia[saved.distancia.length - 1].cargo });
+  if (saved && typeof saved.plantilla === "string" && saved.plantilla.includes("seguros para sus mascotas") && !saved.plantilla.includes("{interiores}")) delete saved.plantilla;
   if (saved) { cfg = Object.assign(clone(DEFAULTS), saved); cfg.chinches = Object.assign(clone(DEFAULTS.chinches), (saved.chinches && "porCama" in saved.chinches) ? saved.chinches : {}); }
 } catch (e) {}
 function guardarCfg() {
@@ -518,7 +527,11 @@ function mensajeWhatsApp(s, r) {
     precio: fmt(r.niveles[u.nivel].precio),
     refuerzo: fmt(r.niveles[u.nivel].refuerzo),
   };
-  const txt = cfg.plantilla.replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : m));
+  // Plaga media o alta: también cajones, alacenas y closets (si es baja, la línea desaparece)
+  const interiores = s.gravedad === "baja" ? "" : "✅ Cajones, alacenas y closets";
+  const txt = cfg.plantilla
+    .replace(/^[^\S\n]*\{interiores\}[^\S\n]*(\n|$)/m, interiores ? interiores + "$1" : "")
+    .replace(/\{(\w+)\}/g, (m, k) => (k in reemplazos ? reemplazos[k] : k === "interiores" ? interiores : m));
   return txt.charAt(0).toUpperCase() + txt.slice(1);
 }
 

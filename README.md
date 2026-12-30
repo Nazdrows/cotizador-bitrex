@@ -10,20 +10,20 @@ precio = servicio × gravedad  (+ % zona premium)  + cargo por traslado   → re
 
 | Parámetro | Valor actual |
 |---|---|
-| Rastreros (cucarachas), base por pisos | 1 piso $680 · 2 pisos $920 · 3 pisos $1,190 |
-| Roedores, base por pisos | igual que rastreros: $680 · $920 · $1,190 |
+| Rastreros (cucarachas), base por pisos | 1 piso $640 · 2 pisos $870 · 3 pisos $1,130 (el sugerido equivale al precio medio anterior) |
+| Roedores, base por pisos | igual que rastreros: $640 · $870 · $1,130 |
 | Chinches | Igual que rastreros por pisos + $100 por cama (rastreros + chinches no se cobra doble) |
 | Gravedad | baja ×1.0 · media ×1.2 · alta ×1.4 |
-| Traslado desde Lomas de Angelópolis | hasta 3 km $0 · 5 km $20 · 8 km $40 · 10 km $70 · 12 km $100 · después +$15/km |
+| Traslado desde Lomas de Angelópolis | hasta 3 km $0 · 5 km $20 · 8 km $40 · 10 km $70 · 12 km $100 · de 12 a 15 km también $100 · después de 15 km +$15/km |
 | Departamento | precio de casa de 1 piso (ajustable en %) |
 | Zona premium | +20 % sobre el servicio |
 | Roedores + otra plaga en la misma visita | la otra plaga completa y roedores suma +15 % (ajustable) |
 | Refuerzo 15 días | 50 % del total |
-| Precio a cobrar (botones) | Sugerido · Medio (−5 %) · Bajo (−10 %); el elegido va en el mensaje |
+| Precio a cobrar (botones) | Sugerido · Medio (−3 %) · Bajo (−5 %); el elegido va en el mensaje |
 
 Cuadra con los dos casos reales:
-- Colonia cercana (~8 km), cucarachas, baja, 1 piso → **$720**
-- Guadalupe Hidalgo (~14 km), cucarachas, alta, 1 piso → **$1,080**
+- Colonia cercana (~8 km), cucarachas, baja, 1 piso → **$680** (antes precio medio)
+- Casa de 2 pisos (~8 km), cucarachas, baja → **$910** (antes precio medio)
 
 ## Cambiar precios
 
