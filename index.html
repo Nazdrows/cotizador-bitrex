@@ -302,6 +302,7 @@ const DEFAULTS = {
   refuerzoPct: 50,      // % del servicio que cuesta el refuerzo a 15 días
   medioPct: 3,          // % de descuento del "precio medio"
   negociacionPct: 5,    // % de descuento del "precio bajo" (lo mínimo que se cobra)
+  precioMinimo: 680,    // ninguna cotización (sugerido, medio o bajo) baja de esto: precio "desde" del catálogo
   redondeo: 10,         // redondear a múltiplos de $
   plantilla:
 `{nombre}le comparto su cotización 👇
@@ -389,11 +390,14 @@ function cotizar(s, cfg) {
   const dist = cargoDistancia(s.km, cfg);
   lineas.push({ concepto: `Traslado (${s.kmTexto || s.km + " km"})`, monto: dist });
 
-  const total = redondear(servicio + dist);
+  // Nunca por debajo del precio mínimo (el "desde" del catálogo)
+  const calculado = redondear(servicio + dist);
+  const total = Math.max(calculado, cfg.precioMinimo || 0);
+  if (total > calculado) lineas.push({ concepto: `Ajuste a precio mínimo (${"$" + (cfg.precioMinimo || 0).toLocaleString("es-MX")})`, monto: total - calculado });
   // Tres niveles de precio para negociar: sugerido, medio y bajo
   const niveles = {};
   for (const [k, pct] of [["sugerido", 0], ["medio", cfg.medioPct], ["bajo", cfg.negociacionPct]]) {
-    const precio = redondear(total * (1 - pct / 100));
+    const precio = Math.max(redondear(total * (1 - pct / 100)), cfg.precioMinimo || 0);
     niveles[k] = { precio, pct, refuerzo: redondear(precio * cfg.refuerzoPct / 100) };
   }
   const refuerzo = niveles.sugerido.refuerzo;
@@ -560,7 +564,7 @@ function render() {
   $("summary").textContent = (u.colonia.trim() ? nombrePropio(u.colonia) + " · " : "") + s.kmTexto + (s.premium ? " · zona premium" : "");
   $("breakdown").innerHTML = r.lineas.map(l => `<tr><td>${l.concepto}</td><td>${fmt(l.monto)}</td></tr>`).join("")
     + `<tr class="tot"><td>Precio sugerido (redondeado a $${cfg.redondeo})</td><td>${fmt(r.total)}</td></tr>`
-    + (u.nivel !== "sugerido" ? `<tr><td>Descuento precio ${u.nivel} (−${elegido.pct}%)</td><td>−${fmt(r.total - elegido.precio)}</td></tr><tr class="tot"><td>A cobrar</td><td>${fmt(elegido.precio)}</td></tr>` : "");
+    + (u.nivel !== "sugerido" ? `<tr><td>Descuento precio ${u.nivel} (−${elegido.pct}%${elegido.precio === cfg.precioMinimo ? ", topado en el mínimo" : ""})</td><td>−${fmt(r.total - elegido.precio)}</td></tr><tr class="tot"><td>A cobrar</td><td>${fmt(elegido.precio)}</td></tr>` : "");
   $("warns").innerHTML = r.avisos.map(a => `<li>${a}</li>`).join("");
   $("radioBadge").textContent = s.fuera ? "fuera de radio" : "dentro de radio";
   $("radioBadge").className = "badge" + (s.fuera ? " warn" : "");
@@ -641,6 +645,7 @@ function renderAjustes() {
     campo("Refuerzo (%)", cfg.refuerzoPct, v => cfg.refuerzoPct = v) +
     campo("Descuento precio medio (%)", cfg.medioPct, v => cfg.medioPct = v) +
     campo("Descuento precio bajo (%)", cfg.negociacionPct, v => cfg.negociacionPct = v) +
+    campo("Precio mínimo ($)", cfg.precioMinimo, v => cfg.precioMinimo = v) +
     campo("Redondear a $", cfg.redondeo, v => cfg.redondeo = Math.max(1, v))}</fieldset>`);
 
   $("sgrid").innerHTML = grupos.join("");

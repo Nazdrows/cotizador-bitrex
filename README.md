@@ -18,6 +18,7 @@ precio = servicio × gravedad  (+ % zona premium)  + cargo por traslado   → re
 | Departamento | precio de casa de 1 piso (ajustable en %) |
 | Zona premium | +20 % sobre el servicio |
 | Roedores + otra plaga en la misma visita | la otra plaga completa y roedores suma +15 % (ajustable) |
+| Precio mínimo | $680 (el "desde" del catálogo): ninguna cotización baja de ahí |
 | Refuerzo 15 días | 50 % del total |
 | Precio a cobrar (botones) | Sugerido · Medio (−3 %) · Bajo (−5 %); el elegido va en el mensaje |
 
